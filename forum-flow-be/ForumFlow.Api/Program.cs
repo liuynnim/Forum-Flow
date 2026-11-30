@@ -4,7 +4,7 @@ using ForumFlow.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// ── 0. NẠP FILE CẤU HÌNH LOCAL (CHỨA SECRETS CỦA MÁY CÁ NHÂN, ĐÃ BỊ GIT CHẶN) ──
+// ── 0. NẠP FILE CẤU HÌNH LOCAL ──
 builder.Configuration.AddJsonFile("appsettings.Local.json", optional: true, reloadOnChange: true);
 
 // ── 1. CORS ────────────────────────────────────────────────────────────────
