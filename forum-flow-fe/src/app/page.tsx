@@ -1,25 +1,33 @@
-import { CategoryCard } from "@/components/forum/category-card";
-import { getCategories } from "@/lib/api/categories";
+import { Suspense } from "react";
+import {
+  CategoryGrid,
+  CategoryGridSkeleton,
+} from "@/components/forum/category-grid";
+import { LatestPosts, PostListSkeleton } from "@/components/forum/latest-posts";
+import SectionErrorBoundary from "@/components/forum/section-error-boundary";
 
-export default async function HomePage() {
-  const categories = await getCategories();
-
-  if (categories.length === 0) {
-    return (
-      <main className="mx-auto max-w-5xl px-4 py-10 text-muted-foreground">
-        Chưa có chuyên mục nào.
-      </main>
-    );
-  }
-
+export default function HomePage() {
   return (
-    <main className="mx-auto max-w-5xl px-4 py-10">
-      <h1 className="mb-6 text-2xl font-bold">Chuyên mục</h1>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {categories.map((c) => (
-          <CategoryCard key={c.id} category={c} />
-        ))}
-      </div>
+    <main className="mx-auto max-w-5xl space-y-12 px-4 py-10">
+      <section aria-labelledby="categories-heading" className="space-y-4">
+        <h2 id="categories-heading" className="text-2xl font-bold">
+          Chuyên mục
+        </h2>
+        <Suspense fallback={<CategoryGridSkeleton />}>
+          <CategoryGrid />
+        </Suspense>
+      </section>
+
+      <section aria-labelledby="latest-heading" className="space-y-4">
+        <h2 id="latest-heading" className="text-2xl font-bold">
+          Bài viết mới nhất
+        </h2>
+        <SectionErrorBoundary message="Không tải được bài viết mới nhất.">
+          <Suspense fallback={<PostListSkeleton />}>
+            <LatestPosts />
+          </Suspense>
+        </SectionErrorBoundary>
+      </section>
     </main>
   );
 }
