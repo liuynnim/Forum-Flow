@@ -2,6 +2,8 @@ using System.Text.RegularExpressions;
 using ForumFlow.Application.Categories.Dtos;
 using ForumFlow.Application.Common.Interfaces;
 using ForumFlow.Domain.Entities;
+using ForumFlow.Domain.Enums;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -38,8 +40,9 @@ public class CategoriesController : ControllerBase
         return Ok(categories);
     }
 
-    /// <summary>Tạo chuyên mục mới</summary>
+    /// <summary>Tạo chuyên mục mới (chỉ Admin)</summary>
     [HttpPost]
+    [Authorize(Roles = nameof(UserRole.Admin))]
     public async Task<ActionResult<CategoryDto>> CreateCategory([FromBody] CreateCategoryRequest request, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(request.Name))
