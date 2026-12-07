@@ -20,6 +20,11 @@
 * **State Management:** Zustand
 * **HTTP & Real-time Client:** Axios (JWT Interceptors) + `@microsoft/signalr`
 
+### 3. Nguyên tắc Phân tách Rendering & Giao tiếp FE – BE
+* **Next.js Server Components (chỉ dùng cho SSR & SEO):** Chỉ chịu trách nhiệm fetch dữ liệu công khai ban đầu từ `.NET API` (chuyên mục, danh sách bài viết, chi tiết bài viết) để render sẵn HTML, sinh `generateMetadata` cho SEO và truyền `initialData` xuống Client Component. Không dùng Next.js làm BFF trung gian cho thao tác ghi dữ liệu (không dùng Server Actions `'use server'` / `useActionState`).
+* **Client Components (Tương tác, Mutation & Real-time):** Gọi **trực tiếp** tới `.NET Web API` qua Axios (kèm JWT Interceptors) cho các thao tác `POST`/`PUT`/`DELETE`, dữ liệu gắn với người dùng đã đăng nhập, kết hợp **Zustand** quản lý state và **SignalR** kết nối thẳng tới `.NET`.
+* **Mục tiêu:** Giảm bước nhảy mạng (`Browser → .NET` thay vì `Browser → Next.js → .NET`), tách bạch rõ ràng trách nhiệm giữa FE và BE, đồng thời vẫn đảm bảo tốc độ hiển thị ban đầu và SEO tốt.
+
 ---
 
 ## 📂 Cấu trúc Thư mục Dự án
