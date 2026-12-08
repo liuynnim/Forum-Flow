@@ -10,12 +10,3 @@ public record CategoryDto(
     short DisplayOrder,
     int PostCount
 );
-
-public record CreateCategoryRequest(
-    string Name,
-    string Slug,
-    string? Description,
-    string? Icon,
-    string? Color,
-    short DisplayOrder = 0
-);
