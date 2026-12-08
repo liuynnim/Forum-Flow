@@ -1,15 +1,12 @@
-using System.Globalization;
 using System.Security.Claims;
-using System.Text;
-using System.Text.Json;
-using System.Text.RegularExpressions;
-using ForumFlow.Application.Common.Interfaces;
+using ForumFlow.Application.Common.Models;
+using ForumFlow.Application.Posts.Commands.CreatePost;
 using ForumFlow.Application.Posts.Dtos;
-using ForumFlow.Domain.Entities;
-using ForumFlow.Domain.Enums;
+using ForumFlow.Application.Posts.Queries.GetPostBySlug;
+using ForumFlow.Application.Posts.Queries.GetPosts;
+using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 
 namespace ForumFlow.Api.Controllers;
 
@@ -17,259 +14,80 @@ namespace ForumFlow.Api.Controllers;
 [Route("api/[controller]")]
 public class PostsController : ControllerBase
 {
-    private readonly IApplicationDbContext _context;
+    private readonly IMediator _mediator;
 
-    public PostsController(IApplicationDbContext context)
+    public PostsController(IMediator mediator)
     {
-        _context = context;
+        _mediator = mediator;
     }
 
     /// <summary>Lấy danh sách bài viết (phân trang), có thể lọc theo category</summary>
     [HttpGet]
-    public async Task<ActionResult<List<PostSummaryDto>>> GetPosts(
+    public async Task<ActionResult<GetPostsResponse>> GetPosts(
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 10,
         [FromQuery] string? categorySlug = null,
-        [FromQuery] string sort = "newest"
+        [FromQuery] string sort = "newest",
+        CancellationToken cancellationToken = default
     )
     {
-        var query = _context.Posts.Where(p =>
-            p.DeletedAt == null && p.Status == PostStatus.Published
-        );
+        var query = new GetPostsQuery(page, pageSize, categorySlug, sort);
+        var result = await _mediator.Send(query, cancellationToken);
+        if (!result.Success)
+            return BadRequest(result);
 
-        if (!string.IsNullOrEmpty(categorySlug))
-            query = query.Where(p => p.Category.Slug == categorySlug);
-
-        query = sort switch
-        {
-            "hot" => query.OrderByDescending(p => p.VoteScore),
-            "newest" => query.OrderByDescending(p => p.CreatedAt),
-            _ => query.OrderByDescending(p => p.CreatedAt),
-        };
-
-        var total = await query.CountAsync();
-        var posts = await query
-            .Include(p => p.Author)
-            .Include(p => p.Category)
-            .Skip((page - 1) * pageSize)
-            .Take(pageSize)
-            .Select(p => new PostSummaryDto(
-                p.Id,
-                p.Title,
-                p.Slug,
-                p.Status,
-                p.IsPinned,
-                p.ViewCount,
-                p.VoteScore,
-                p.CommentCount,
-                p.CreatedAt,
-                new PostAuthorDto(
-                    p.Author.Id,
-                    p.Author.Username,
-                    p.Author.DisplayName,
-                    p.Author.AvatarUrl
-                ),
-                new PostCategoryDto(p.Category.Id, p.Category.Name, p.Category.Slug)
-            ))
-            .ToListAsync();
-
-        return Ok(
-            new
-            {
-                total,
-                page,
-                pageSize,
-                data = posts,
-            }
-        );
+        return Ok(result.Data);
     }
 
     /// <summary>Lấy chi tiết một bài viết theo slug</summary>
     [HttpGet("{slug}")]
-    public async Task<ActionResult<PostDetailDto>> GetPostBySlug(string slug)
+    public async Task<ActionResult<PostDetailDto>> GetPostBySlug(
+        string slug,
+        CancellationToken cancellationToken = default
+    )
     {
-        var post = await _context
-            .Posts.Where(p => p.Slug == slug && p.DeletedAt == null)
-            .Select(p => new PostDetailDto(
-                p.Id,
-                p.Title,
-                p.Slug,
-                p.Content,
-                p.ContentHtml,
-                p.Status,
-                p.IsPinned,
-                p.ViewCount,
-                p.VoteScore,
-                p.CommentCount,
-                p.CreatedAt,
-                p.UpdatedAt,
-                new PostAuthorDto(
-                    p.Author.Id,
-                    p.Author.Username,
-                    p.Author.DisplayName,
-                    p.Author.AvatarUrl
-                ),
-                new PostCategoryDto(p.Category.Id, p.Category.Name, p.Category.Slug),
-                p.PostTags.Select(pt => new PostTagDto(pt.Tag.Name, pt.Tag.Slug)).ToList()
-            ))
-            .FirstOrDefaultAsync();
+        var userIdStr =
+            User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? User.FindFirst("sub")?.Value;
+        Guid? currentUserId = Guid.TryParse(userIdStr, out var parsedId) ? parsedId : null;
+        bool isModeratorOrAdmin = User.IsInRole("Admin") || User.IsInRole("Moderator");
+
+        var query = new GetPostBySlugQuery(slug, currentUserId, isModeratorOrAdmin);
+        var post = await _mediator.Send(query, cancellationToken);
 
         if (post is null)
-            return NotFound();
+            return NotFound(ApiResponse<object>.Fail("NOT_FOUND", "Không tìm thấy bài viết!"));
+
         return Ok(post);
     }
 
     [Authorize]
     [HttpPost]
-    public async Task<ActionResult<CreatePostRequest>> CreatePost(
-        [FromBody] CreatePostRequest request
+    public async Task<ActionResult<ApiResponse<CreatePostResponse>>> CreatePost(
+        [FromBody] CreatePostRequest request,
+        CancellationToken cancellationToken
     )
     {
-        if (!ModelState.IsValid || request is null)
-        {
-            return BadRequest(ModelState);
-        }
-        
         var userIdStr =
             User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? User.FindFirst("sub")?.Value;
         if (!Guid.TryParse(userIdStr, out Guid authorId))
-            return Unauthorized(new { error = "Token không hợp lệ!" });
+        {
+            return Unauthorized(
+                ApiResponse<object>.Fail("UNAUTHORIZED", "Token không hợp lệ!")
+            );
+        }
 
-        using StreamReader reader = new(Request.Body);
-        string body = await reader.ReadToEndAsync();
-        if (string.IsNullOrWhiteSpace(body))
-            return BadRequest(new { error = "Body không được để trống!" });
-
-        using JsonDocument doc = JsonDocument.Parse(body);
-        JsonElement root = doc.RootElement;
-
-        if (
-            !root.TryGetProperty("title", out var titleProp)
-            || string.IsNullOrWhiteSpace(titleProp.GetString())
-        )
-            return BadRequest(new { error = "Tiêu đề bài viết (title) bắt buộc nhập!" });
-
-        string title = titleProp.GetString()!.Trim();
-        if (title.Length < 10)
-            return BadRequest(new { error = "Tiêu đề bài viết phải có ít nhất 10 ký tự!" });
-
-        if (
-            !root.TryGetProperty("content", out var contentProp)
-            || string.IsNullOrWhiteSpace(contentProp.GetString())
-        )
-            return BadRequest(new { error = "Nội dung bài viết (content) bắt buộc nhập!" });
-
-        string content = contentProp.GetString()!;
-
-        if (
-            !root.TryGetProperty("categoryId", out var catProp)
-            || !Guid.TryParse(catProp.GetString(), out Guid categoryId)
-        )
-            return BadRequest(new { error = "categoryId bắt buộc và phải đúng định dạng GUID!" });
-        bool categoryExists = await _context.Categories.AnyAsync(c =>
-            c.Id == categoryId && c.IsActive
+        var command = new CreatePostCommand(
+            Title: request.Title,
+            Content: request.Content,
+            CategoryId: request.CategoryId,
+            Tags: request.Tags,
+            AuthorId: authorId
         );
-        if (!categoryExists)
-            return BadRequest(new { error = "Chuyên mục không tồn tại hoặc đã ngừng hoạt động!" });
-        var tagNames = new List<string>();
-        if (
-            root.TryGetProperty("tags", out var tagsProp)
-            && tagsProp.ValueKind != JsonValueKind.Null
-        )
-        {
-            if (tagsProp.ValueKind != JsonValueKind.Array)
-                return BadRequest(
-                    new
-                    {
-                        error = $"Trường 'tags' yêu cầu kiểu Array, nhưng nhận được kiểu {tagsProp.ValueKind}!",
-                    }
-                );
 
-            foreach (var item in tagsProp.EnumerateArray())
-            {
-                if (item.ValueKind != JsonValueKind.String)
-                    return BadRequest(
-                        new
-                        {
-                            error = $"Mỗi phần tử trong 'tags' phải là kiểu String, nhưng nhận được kiểu {item.ValueKind}!",
-                        }
-                    );
+        var result = await _mediator.Send(command, cancellationToken);
+        if (!result.Success)
+            return BadRequest(result);
 
-                var t = item.GetString()?.Trim().ToLowerInvariant();
-                if (!string.IsNullOrWhiteSpace(t) && !tagNames.Contains(t))
-                    tagNames.Add(t);
-            }
-        }
-        var post = new Post
-        {
-            Title = title,
-            Slug = GenerateSlug(title),
-            Content = content,
-            AuthorId = authorId,
-            CategoryId = categoryId,
-            Status = PostStatus.Published,
-        };
-        foreach (var tagName in tagNames)
-        {
-            var tagSlug = GenerateSlug(tagName, appendRandomSuffix: false);
-            var existingTag = await _context.Tags.FirstOrDefaultAsync(t => t.Slug == tagSlug);
-
-            if (existingTag is null)
-            {
-                existingTag = new Tag
-                {
-                    Name = tagName,
-                    Slug = tagSlug,
-                    PostCount = 1,
-                };
-                _context.Tags.Add(existingTag);
-            }
-            else
-            {
-                existingTag.PostCount += 1;
-            }
-
-            post.PostTags.Add(new PostTag { PostId = post.Id, Tag = existingTag });
-        }
-
-        _context.Posts.Add(post);
-        await _context.SaveChangesAsync(CancellationToken.None);
-
-        return StatusCode(
-            201,
-            new
-            {
-                post.Id,
-                post.Title,
-                post.Slug,
-                post.CategoryId,
-                post.AuthorId,
-                post.CreatedAt,
-            }
-        );
-    }
-
-    private static string GenerateSlug(string phrase, bool appendRandomSuffix = true)
-    {
-        string str = phrase.ToLowerInvariant().Replace("đ", "d");
-        str = str.Normalize(NormalizationForm.FormD);
-        var sb = new StringBuilder();
-        foreach (char c in str)
-        {
-            if (CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark)
-                sb.Append(c);
-        }
-        str = sb.ToString().Normalize(NormalizationForm.FormC);
-        str = Regex.Replace(str, @"[^a-z0-9\s-]", "");
-        str = Regex.Replace(str, @"\s+", "-").Trim('-');
-        str = Regex.Replace(str, @"-+", "-");
-
-        if (appendRandomSuffix)
-        {
-            string suffix = Guid.NewGuid().ToString("N")[..6];
-            return $"{str}-{suffix}";
-        }
-
-        return str;
+        return StatusCode(201, result);
     }
 }
