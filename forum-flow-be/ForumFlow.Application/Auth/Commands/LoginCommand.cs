@@ -1,3 +1,4 @@
+using ForumFlow.Application.Common.Exceptions;
 using ForumFlow.Application.Common.Interfaces;
 using ForumFlow.Domain.Entities;
 using MediatR;
@@ -27,13 +28,20 @@ public class LoginCommandHandler : IRequestHandler<LoginCommand, AuthResponseDto
             await _context.Users.FirstOrDefaultAsync(
                 u => u.Email == request.Email && u.DeletedAt == null,
                 cancellationToken
-            ) ?? throw new UnauthorizedAccessException("Email hoặc mật khẩu không đúng.");
+            )
+            ?? throw new UnauthorizedException(
+                "Email hoặc mật khẩu không đúng.",
+                "INVALID_CREDENTIALS"
+            );
 
         if (user.IsBanned)
-            throw new UnauthorizedAccessException("Tài khoản của bạn đã bị khóa.");
+            throw new ForbiddenException("Tài khoản của bạn đã bị khóa.", "ACCOUNT_BANNED");
 
         if (!BCrypt.Net.BCrypt.Verify(request.Password, user.PasswordHash))
-            throw new UnauthorizedAccessException("Email hoặc mật khẩu không đúng.");
+            throw new UnauthorizedException(
+                "Email hoặc mật khẩu không đúng.",
+                "INVALID_CREDENTIALS"
+            );
 
         var accessToken = _jwtTokenService.GenerateAccessToken(user);
         return new AuthResponseDto(

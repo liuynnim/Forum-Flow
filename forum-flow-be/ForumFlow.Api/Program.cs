@@ -1,4 +1,5 @@
 using ForumFlow.Api.Hubs;
+using ForumFlow.Api.Middleware;
 using ForumFlow.Application;
 using ForumFlow.Infrastructure;
 
@@ -26,7 +27,10 @@ builder.Services.AddInfrastructureServices(builder.Configuration);
 // ── 3. SignalR ─────────────────────────────────────────────────────────────
 builder.Services.AddSignalR();
 
-// ── 4. Controllers & OpenAPI/Swagger ───────────────────────────────────────
+// ── 4. Exception Handling & Controllers & OpenAPI/Swagger ──────────────────
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+builder.Services.AddProblemDetails();
+
 builder.Services.AddControllers()
     .ConfigureApiBehaviorOptions(options =>
     {
@@ -61,6 +65,7 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseCors("AllowNextJsFrontend");
+app.UseExceptionHandler();
 
 app.UseAuthentication();
 app.UseAuthorization();

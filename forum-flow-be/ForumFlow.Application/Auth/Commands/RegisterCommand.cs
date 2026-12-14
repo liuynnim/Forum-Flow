@@ -1,3 +1,4 @@
+using ForumFlow.Application.Common.Exceptions;
 using ForumFlow.Application.Common.Interfaces;
 using ForumFlow.Domain.Entities;
 using MediatR;
@@ -33,14 +34,18 @@ public class RegisterCommandHandler : IRequestHandler<RegisterCommand, AuthRespo
         CancellationToken cancellationToken
     )
     {
-        if (
-            await _context.Users.AnyAsync(
-                u => u.Email == request.Email || u.Username == request.Username,
-                cancellationToken
-            )
-        )
+        var existingUser = await _context
+            .Users.AsNoTracking()
+            .Where(u => u.Email == request.Email || u.Username == request.Username)
+            .Select(u => new { u.Email, u.Username })
+            .FirstOrDefaultAsync(cancellationToken);
+
+        if (existingUser is not null)
         {
-            throw new InvalidOperationException("Username hoặc Email đã tồn tại.");
+            if (existingUser.Email == request.Email)
+                throw new ConflictException("Email đã được sử dụng.", "EMAIL_TAKEN");
+
+            throw new ConflictException("Username đã tồn tại.", "USERNAME_TAKEN");
         }
 
         User user = new User
