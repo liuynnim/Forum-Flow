@@ -12,6 +12,8 @@ import {
   type CreateCategoryFormData,
 } from "@/lib/validations/category";
 import { axiosClient } from "@/lib/axios";
+import { ApiResponse, extractApiError } from "@/types/api";
+import type { Category } from "@/types/forum";
 import { revalidateCategoryCache } from "@/app/actions/revalidate";
 import { useAuthStore } from "@/store/useAuthStore";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -80,40 +82,54 @@ export default function CreateCategoryPage() {
     };
 
     try {
-      await axiosClient.post("/categories", payload);
+      await axiosClient.post<ApiResponse<Category>>("/categories", payload);
       await revalidateCategoryCache();
       router.push("/");
       router.refresh();
     } catch (err: unknown) {
-      const errorObj = err as {
-        response?: {
-          status?: number;
-          data?: {
-            error?: { message?: string } | string;
-            message?: string;
-          };
-        };
-      };
-      const status = errorObj.response?.status;
-      const apiErr = errorObj.response?.data?.error;
-      const msg =
-        (typeof apiErr === "object" ? apiErr?.message : apiErr) ||
-        errorObj.response?.data?.message;
+      const { status, code, message, details } = extractApiError(
+        err,
+        "Không thể tạo chuyên mục. Vui lòng thử lại!",
+      );
 
-      if (status === 409) {
+      if (code === "SLUG_TAKEN" || status === 409) {
         setError("slug", {
           type: "server",
-          message: msg || "Slug chuyên mục đã tồn tại!",
+          message: message || "Slug chuyên mục đã tồn tại!",
         });
         return;
       }
 
-      if (status === 403) {
+      if (code === "FORBIDDEN" || status === 403) {
         setServerError("Bạn không có quyền Admin để tạo chuyên mục.");
         return;
       }
 
-      setServerError(msg || "Không thể tạo chuyên mục. Vui lòng thử lại!");
+      if (code === "VALIDATION_ERROR" && details?.length) {
+        const validFields = new Set<keyof CreateCategoryFormData>([
+          "name",
+          "slug",
+          "description",
+          "icon",
+          "color",
+          "displayOrder",
+        ]);
+        let mappedAny = false;
+        for (const detail of details) {
+          const normalized =
+            detail.field.charAt(0).toLowerCase() + detail.field.slice(1);
+          if (validFields.has(normalized as keyof CreateCategoryFormData)) {
+            setError(normalized as keyof CreateCategoryFormData, {
+              type: "server",
+              message: detail.message,
+            });
+            mappedAny = true;
+          }
+        }
+        if (mappedAny) return;
+      }
+
+      setServerError(message);
     }
   };
 

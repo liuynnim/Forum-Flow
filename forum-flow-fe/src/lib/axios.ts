@@ -1,5 +1,6 @@
 import axios, { AxiosError, InternalAxiosRequestConfig } from "axios";
 import { useAuthStore } from "@/store/useAuthStore";
+import type { ApiResponse } from "@/types/api";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
@@ -47,10 +48,17 @@ axiosClient.interceptors.response.use(
     const originalRequest = error.config as InternalAxiosRequestConfig & {
       _retry?: boolean; // check refreshed or not
     };
+    const requestUrl = originalRequest?.url ?? "";
+    const isAuthEndpoint =
+      requestUrl.includes("/auth/login") ||
+      requestUrl.includes("/auth/register") ||
+      requestUrl.includes("/auth/refresh-token");
+
     if (
       error.response?.status === 401 &&
       originalRequest &&
-      !originalRequest._retry // check if not refreshed
+      !originalRequest._retry && // check if not refreshed
+      !isAuthEndpoint // không refresh token khi chính endpoint đăng nhập/đăng ký trả 401
     ) {
       if (isRefreshing) {
         return new Promise((resolve, reject) => {
@@ -70,13 +78,16 @@ axiosClient.interceptors.response.use(
 
       try {
         // tạo 1 axios khác chưa config để có thể truy cập tới API mà ko bị ảnh hưởng bởi interceptor
-        const response = await axios.post(
+        const response = await axios.post<ApiResponse<{ accessToken: string }>>(
           `${process.env.NEXT_PUBLIC_API_URL}/auth/refresh-token`,
           {},
           { withCredentials: true },
         );
 
-        const { accessToken } = response.data;
+        const accessToken = response.data.data?.accessToken;
+        if (!accessToken) {
+          throw new Error("Không nhận được accessToken mới từ refresh-token.");
+        }
         const currentUser = useAuthStore.getState().user;
         if (currentUser) {
           useAuthStore.getState().setAuth(accessToken, currentUser);

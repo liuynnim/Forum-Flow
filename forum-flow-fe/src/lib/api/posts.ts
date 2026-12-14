@@ -1,14 +1,14 @@
 import { PostSummary } from "@/types/forum";
+import { ApiResponse, PaginationMeta, unwrapApiResponse } from "@/types/api";
 import { cacheLife, cacheTag } from "next/cache";
 import "server-only";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
-type PostPage =
-  | {
-      data: PostSummary[];
-    }
-  | PostSummary[];
+export interface PostsPageResult {
+  items: PostSummary[];
+  meta: PaginationMeta;
+}
 
 export async function getLatestPosts(limit = 10): Promise<PostSummary[]> {
   "use cache";
@@ -22,7 +22,6 @@ export async function getLatestPosts(limit = 10): Promise<PostSummary[]> {
     throw new Error(`Không lấy được bài viết mới nhất (HTTP ${res.status})`);
   }
 
-  const body: PostPage = await res.json();
-  // BE đang trả { total, page, pageSize, data }
-  return Array.isArray(body) ? body : body.data;
+  const body: ApiResponse<PostSummary[]> = await res.json();
+  return unwrapApiResponse(body);
 }

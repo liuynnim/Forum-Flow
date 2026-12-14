@@ -7,6 +7,12 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { loginSchema, LoginFormData } from "@/lib/validations/auth";
 import { axiosClient } from "@/lib/axios";
+import {
+  ApiResponse,
+  AuthResponse,
+  extractApiError,
+  unwrapApiResponse,
+} from "@/types/api";
 import { useAuthStore } from "@/store/useAuthStore";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -31,29 +37,28 @@ export default function LoginPage() {
   const onSubmit = async (data: LoginFormData) => {
     setServerError(null);
     try {
-      const response = await axiosClient.post("/auth/login", data);
-      const resData = response.data;
+      const response = await axiosClient.post<ApiResponse<AuthResponse>>(
+        "/auth/login",
+        data,
+      );
+      const resData = unwrapApiResponse(response.data);
 
       // Lưu vào Zustand Store (tự động lưu LocalStorage qua persist)
       setAuth(resData.accessToken, {
         userId: resData.userId,
         username: resData.username,
         displayName: resData.displayName,
-        email: data.email,
+        email: resData.email || data.email,
         role: resData.role,
       });
 
       router.push("/");
     } catch (err: unknown) {
-      const errorObj = err as {
-        response?: { data?: { error?: { message?: string } | string; message?: string } };
-      };
-      const apiErr = errorObj.response?.data?.error;
-      const msg =
-        typeof apiErr === "object"
-          ? apiErr?.message
-          : apiErr || errorObj.response?.data?.message || "Đăng nhập thất bại. Vui lòng thử lại!";
-      setServerError(msg || "Đăng nhập thất bại. Vui lòng thử lại!");
+      const { message } = extractApiError(
+        err,
+        "Đăng nhập thất bại. Vui lòng thử lại!",
+      );
+      setServerError(message);
     }
   };
 
