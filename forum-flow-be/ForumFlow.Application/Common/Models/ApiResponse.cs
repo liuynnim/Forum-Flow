@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace ForumFlow.Application.Common.Models;
 
 /// <summary>
@@ -14,6 +16,7 @@ public record ValidationErrorDetail(
 public record ErrorResponse(
     string Code,
     string Message,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     List<ValidationErrorDetail>? Details = null
 );
 
@@ -22,14 +25,18 @@ public record ErrorResponse(
 /// </summary>
 public record ApiResponse<T>(
     bool Success,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     T? Data = default,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     string? Message = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     ErrorResponse? Error = null,
-    object? Meta = null
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    PaginationMeta? Meta = null
 )
 {
     // Factory method cho kết quả thành công
-    public static ApiResponse<T> Ok(T data, string message = "OK", object? meta = null)
+    public static ApiResponse<T> Ok(T data, string? message = "OK", PaginationMeta? meta = null)
         => new(true, data, message, null, meta);
 
     // Factory method cho kết quả thất bại

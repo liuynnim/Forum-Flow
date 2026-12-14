@@ -8,21 +8,19 @@ using Microsoft.EntityFrameworkCore;
 
 namespace ForumFlow.Application.Posts.Queries.GetPosts;
 
-public class GetPostsQueryHandler : IRequestHandler<GetPostsQuery, ApiResponse<GetPostsResponse>>
+public class GetPostsQueryHandler
+    : IRequestHandler<GetPostsQuery, ApiResponse<PagedResult<PostSummaryDto>>>
 {
     private readonly IApplicationDbContext _context;
     private readonly IValidator<GetPostsQuery> _validator;
 
-    public GetPostsQueryHandler(
-        IApplicationDbContext context,
-        IValidator<GetPostsQuery> validator
-    )
+    public GetPostsQueryHandler(IApplicationDbContext context, IValidator<GetPostsQuery> validator)
     {
         _context = context;
         _validator = validator;
     }
 
-    public async Task<ApiResponse<GetPostsResponse>> Handle(
+    public async Task<ApiResponse<PagedResult<PostSummaryDto>>> Handle(
         GetPostsQuery request,
         CancellationToken cancellationToken
     )
@@ -37,7 +35,7 @@ public class GetPostsQueryHandler : IRequestHandler<GetPostsQuery, ApiResponse<G
                 ))
                 .ToList();
 
-            return ApiResponse<GetPostsResponse>.Fail(
+            return ApiResponse<PagedResult<PostSummaryDto>>.Fail(
                 code: "VALIDATION_ERROR",
                 message: "Tham số truy vấn không hợp lệ!",
                 details: details
@@ -57,9 +55,7 @@ public class GetPostsQueryHandler : IRequestHandler<GetPostsQuery, ApiResponse<G
                 .OrderByDescending(p => p.IsPinned)
                 .ThenByDescending(p => p.VoteScore)
                 .ThenByDescending(p => p.CreatedAt),
-            _ => query
-                .OrderByDescending(p => p.IsPinned)
-                .ThenByDescending(p => p.CreatedAt),
+            _ => query.OrderByDescending(p => p.IsPinned).ThenByDescending(p => p.CreatedAt),
         };
 
         var total = await query.CountAsync(cancellationToken);
@@ -86,7 +82,12 @@ public class GetPostsQueryHandler : IRequestHandler<GetPostsQuery, ApiResponse<G
             ))
             .ToListAsync(cancellationToken);
 
-        var response = new GetPostsResponse(total, request.Page, request.PageSize, posts);
-        return ApiResponse<GetPostsResponse>.Ok(response);
+        var response = PagedResult<PostSummaryDto>.Create(
+            posts,
+            request.Page,
+            request.PageSize,
+            total
+        );
+        return ApiResponse<PagedResult<PostSummaryDto>>.Ok(response);
     }
 }

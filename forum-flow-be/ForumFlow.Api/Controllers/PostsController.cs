@@ -10,9 +10,8 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace ForumFlow.Api.Controllers;
 
-[ApiController]
 [Route("api/[controller]")]
-public class PostsController : ControllerBase
+public class PostsController : ApiControllerBase
 {
     private readonly IMediator _mediator;
 
@@ -23,7 +22,7 @@ public class PostsController : ControllerBase
 
     /// <summary>Lấy danh sách bài viết (phân trang), có thể lọc theo category</summary>
     [HttpGet]
-    public async Task<ActionResult<GetPostsResponse>> GetPosts(
+    public async Task<ActionResult<ApiResponse<IReadOnlyList<PostSummaryDto>>>> GetPosts(
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 10,
         [FromQuery] string? categorySlug = null,
@@ -36,12 +35,12 @@ public class PostsController : ControllerBase
         if (!result.Success)
             return BadRequest(result);
 
-        return Ok(result.Data);
+        return PagedResponse(result.Data!);
     }
 
     /// <summary>Lấy chi tiết một bài viết theo slug</summary>
     [HttpGet("{slug}")]
-    public async Task<ActionResult<PostDetailDto>> GetPostBySlug(
+    public async Task<ActionResult<ApiResponse<PostDetailDto>>> GetPostBySlug(
         string slug,
         CancellationToken cancellationToken = default
     )
@@ -57,7 +56,7 @@ public class PostsController : ControllerBase
         if (post is null)
             return NotFound(ApiResponse<object>.Fail("NOT_FOUND", "Không tìm thấy bài viết!"));
 
-        return Ok(post);
+        return OkResponse(post);
     }
 
     [Authorize]
@@ -88,6 +87,6 @@ public class PostsController : ControllerBase
         if (!result.Success)
             return BadRequest(result);
 
-        return StatusCode(201, result);
+        return CreatedResponse(result.Data!, result.Message);
     }
 }
