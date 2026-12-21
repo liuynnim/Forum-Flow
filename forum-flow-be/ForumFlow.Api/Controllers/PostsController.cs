@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using ForumFlow.Application.Common.Models;
 using ForumFlow.Application.Posts.Commands.CreatePost;
 using ForumFlow.Application.Posts.Dtos;
@@ -45,16 +44,11 @@ public class PostsController : ApiControllerBase
         CancellationToken cancellationToken = default
     )
     {
-        var userIdStr =
-            User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? User.FindFirst("sub")?.Value;
-        Guid? currentUserId = Guid.TryParse(userIdStr, out var parsedId) ? parsedId : null;
-        bool isModeratorOrAdmin = User.IsInRole("Admin") || User.IsInRole("Moderator");
+        Guid? currentUserId = GetCurrentUserId();
+        bool isModeratorOrAdmin = IsModeratorOrAdmin();
 
         var query = new GetPostBySlugQuery(slug, currentUserId, isModeratorOrAdmin);
         var post = await _mediator.Send(query, cancellationToken);
-
-        if (post is null)
-            return NotFound(ApiResponse<object>.Fail("NOT_FOUND", "Không tìm thấy bài viết!"));
 
         return OkResponse(post);
     }
@@ -66,13 +60,10 @@ public class PostsController : ApiControllerBase
         CancellationToken cancellationToken
     )
     {
-        var userIdStr =
-            User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? User.FindFirst("sub")?.Value;
-        if (!Guid.TryParse(userIdStr, out Guid authorId))
+        Guid? authorId = GetCurrentUserId();
+        if (authorId is null)
         {
-            return Unauthorized(
-                ApiResponse<object>.Fail("UNAUTHORIZED", "Token không hợp lệ!")
-            );
+            return Unauthorized(ApiResponse<object>.Fail("UNAUTHORIZED", "Token không hợp lệ!"));
         }
 
         var command = new CreatePostCommand(
@@ -80,7 +71,7 @@ public class PostsController : ApiControllerBase
             Content: request.Content,
             CategoryId: request.CategoryId,
             Tags: request.Tags,
-            AuthorId: authorId
+            AuthorId: authorId.Value
         );
 
         var result = await _mediator.Send(command, cancellationToken);

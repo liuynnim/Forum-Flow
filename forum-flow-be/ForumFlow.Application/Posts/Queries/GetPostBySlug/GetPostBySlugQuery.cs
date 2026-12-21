@@ -7,4 +7,4 @@ public record GetPostBySlugQuery(
     string Slug,
     Guid? CurrentUserId = null,
     bool IsModeratorOrAdmin = false
-) : IRequest<PostDetailDto?>;
+) : IRequest<PostDetailDto>;
