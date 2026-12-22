@@ -22,10 +22,10 @@ public class PostsController : ApiControllerBase
     /// <summary>Lấy danh sách bài viết (phân trang), có thể lọc theo category</summary>
     [HttpGet]
     public async Task<ActionResult<ApiResponse<IReadOnlyList<PostSummaryDto>>>> GetPosts(
-        [FromQuery] int page = 1,
-        [FromQuery] int pageSize = 10,
+        [FromQuery] int page = PaginationDefaults.DefaultPage,
+        [FromQuery] int pageSize = PaginationDefaults.DefaultPageSize,
         [FromQuery] string? categorySlug = null,
-        [FromQuery] string sort = "newest",
+        [FromQuery] string? sort = "newest",
         CancellationToken cancellationToken = default
     )
     {

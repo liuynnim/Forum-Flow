@@ -44,12 +44,16 @@ public class GetPostsQueryHandler
 
         var query = _context
             .Posts.AsNoTracking()
-            .Where(p => p.DeletedAt == null && p.Status == PostStatus.Published);
+            .Where(p => p.DeletedAt == null && (p.Status == PostStatus.Published || p.Status == PostStatus.Locked));
 
         if (!string.IsNullOrWhiteSpace(request.CategorySlug))
-            query = query.Where(p => p.Category.Slug == request.CategorySlug);
+        {
+            var normalizedCategorySlug = request.CategorySlug.Trim().ToLowerInvariant();
+            query = query.Where(p => p.Category.Slug == normalizedCategorySlug);
+        }
 
-        query = request.Sort.ToLowerInvariant() switch
+        var normalizedSort = (request.Sort ?? "newest").Trim().ToLowerInvariant();
+        query = normalizedSort switch
         {
             "hot" => query
                 .OrderByDescending(p => p.IsPinned)

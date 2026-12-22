@@ -5,8 +5,8 @@ using MediatR;
 namespace ForumFlow.Application.Posts.Queries.GetPosts;
 
 public record GetPostsQuery(
-    int Page = 1,
-    int PageSize = 10,
+    int Page = PaginationDefaults.DefaultPage,
+    int PageSize = PaginationDefaults.DefaultPageSize,
     string? CategorySlug = null,
-    string Sort = "newest"
+    string? Sort = "newest"
 ) : IRequest<ApiResponse<PagedResult<PostSummaryDto>>>;
