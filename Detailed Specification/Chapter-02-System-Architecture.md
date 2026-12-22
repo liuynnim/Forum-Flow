@@ -2,9 +2,9 @@
 ## (SYSTEM ARCHITECTURE)
 
 > **Dự án:** Forum-Flow — Forum / Community Platform kết hợp Chat trực tiếp  
-> **Phiên bản tài liệu:** 1.1.0  
+> **Phiên bản tài liệu:** 1.2.0  
 > **Ngày tạo:** 2026-08-02  
-> **Cập nhật:** 2026-08-02 — Đổi Frontend từ React+Vite SPA sang Next.js 15 (App Router) để tối ưu SEO  
+> **Cập nhật:** 2026-12-22 — Đồng bộ Tech Stack lên .NET 10 (LTS), Next.js 16 (App Router), OpenAPI built-in và sửa phần Deployment Next.js  
 > **Trạng thái:** Draft
 
 ---
@@ -29,13 +29,13 @@
 
 ### Mô hình kiến trúc: **Monolithic Modular Architecture**
 
-Forum-Flow áp dụng kiến trúc **Monolithic có cấu trúc module hóa** — tất cả business logic nằm trong một ứng dụng ASP.NET Core 8 duy nhất, nhưng được tổ chức theo từng module độc lập (Auth, Forum, Chat, Notification, Admin). Đây là lựa chọn phù hợp cho giai đoạn đầu:
+Forum-Flow áp dụng kiến trúc **Monolithic có cấu trúc module hóa** — tất cả business logic nằm trong một ứng dụng ASP.NET Core 10 duy nhất, nhưng được tổ chức theo từng module độc lập (Auth, Forum, Chat, Notification, Admin). Đây là lựa chọn phù hợp cho giai đoạn đầu:
 
 | Tiêu chí | Quyết định | Lý do |
 |---------|-----------|-------|
 | **Backend pattern** | Monolithic Modular | Đơn giản hóa deploy, dễ maintain, phù hợp quy mô ban đầu |
 | **API style** | RESTful API + SignalR | REST cho CRUD, SignalR cho real-time (Chat, Notifications) |
-| **Render strategy** | **Hybrid Rendering (Next.js 15)** | SSR/SSG/ISR cho trang public (SEO), CSR cho Chat/Admin |
+| **Render strategy** | **Hybrid Rendering (Next.js 16)** | SSR/SSG/ISR cho trang public (SEO), CSR cho Chat/Admin |
 | **SEO approach** | Server-Side Rendering + Open Graph | Bài viết được Google index ngay, social preview hoạt động |
 | **Database strategy** | Single Database + Read Replica (tương lai) | PostgreSQL làm DB chính, Redis làm cache |
 | **Scalability path** | Horizontal scaling (Load Balancer) | Sticky sessions với Redis backplane cho SignalR |
@@ -48,16 +48,16 @@ Forum-Flow áp dụng kiến trúc **Monolithic có cấu trúc module hóa** �
 
 | Công nghệ | Phiên bản | Vai trò |
 |-----------|-----------|---------|
-| **Next.js** | 15.x (App Router) | React framework — Hybrid rendering (SSR/SSG/ISR/CSR) |
+| **Next.js** | 16.x (App Router) | React framework — Hybrid rendering (SSR/SSG/ISR/CSR) |
 | **React.js** | 19.x (bundled) | UI library — tích hợp sẵn trong Next.js |
 | **TypeScript** | 5.x | Type safety toàn bộ codebase |
 | **TanStack Query (React Query)** | 5.x | Server state: cache, pagination, background refetch |
-| **Zustand** | 4.x | Client-side state (auth session, UI state) |
-| **@microsoft/signalr** | 8.x | SignalR client SDK cho real-time (Chat, Notifications) |
+| **Zustand** | 5.x | Client-side state (auth session, UI state) |
+| **@microsoft/signalr** | 10.x | SignalR client SDK cho real-time (Chat, Notifications) |
 | **TipTap** | Latest | Rich Text / Markdown editor cho bài viết |
 | **Axios** | 1.x | HTTP client, interceptors cho JWT refresh |
-| **React Hook Form + Zod** | Latest | Form management + schema validation |
-| **Shadcn/UI + Tailwind CSS** | Latest | Component library + utility CSS |
+| **React Hook Form + Zod** | RHF 7.x + Zod 4.x | Form management + schema validation |
+| **Shadcn/UI + Tailwind CSS** | Shadcn 4.x + Tailwind 4.x | Component library + utility CSS |
 | **next-themes** | Latest | Dark/Light mode management |
 | **next-seo** | Latest | SEO meta tags, Open Graph, JSON-LD |
 
@@ -65,16 +65,16 @@ Forum-Flow áp dụng kiến trúc **Monolithic có cấu trúc module hóa** �
 
 | Công nghệ | Phiên bản | Vai trò |
 |-----------|-----------|---------|
-| **ASP.NET Core** | 8.x (LTS) | Web framework chính (REST API + SignalR) |
-| **SignalR** | Built-in .NET 8 | Real-time: Chat, Notifications, Typing, Online status |
+| **ASP.NET Core** | 10.x (LTS) | Web framework chính (REST API + SignalR) |
+| **SignalR** | Built-in .NET 10 | Real-time: Chat, Notifications, Typing, Online status |
 | **ASP.NET Core Identity** | Built-in | User management, password hashing, roles |
-| **Entity Framework Core** | 8.x | ORM — truy vấn & migration database |
-| **Npgsql EF Provider** | 8.x | PostgreSQL driver cho EF Core |
+| **Entity Framework Core** | 10.x | ORM — truy vấn & migration database |
+| **Npgsql EF Provider** | 10.x | PostgreSQL driver cho EF Core |
 | **StackExchange.Redis** | 2.x | Redis client cho caching & SignalR backplane |
-| **MediatR** | 12.x | Mediator pattern — CQRS (Commands & Queries) |
-| **FluentValidation** | 11.x | Validation pipeline cho request models |
+| **MediatR** | 14.x | Mediator pattern — CQRS (Commands & Queries) |
+| **FluentValidation** | 12.x | Validation pipeline cho request models |
 | **Serilog** | Latest | Structured logging (file, console, Seq) |
-| **Swagger / Swashbuckle** | Latest | API documentation (OpenAPI 3.0) |
+| **Microsoft.AspNetCore.OpenApi** | Built-in .NET 10 | API documentation (OpenAPI 3.0) |
 | **Hangfire** | Latest | Background jobs (email queue, cleanup tasks) |
 | **Cloudinary SDK** | Latest | Upload & quản lý file/ảnh |
 
@@ -108,7 +108,7 @@ Forum-Flow áp dụng kiến trúc **Monolithic có cấu trúc module hóa** �
 
 ## 2.3. Chiến lược Render (Next.js Hybrid Rendering)
 
-Next.js 15 cho phép mỗi route chọn chiến lược render **độc lập** — đây là lợi thế lớn nhất so với SPA thuần túy:
+Next.js 16 cho phép mỗi route chọn chiến lược render **độc lập** — đây là lợi thế lớn nhất so với SPA thuần túy:
 
 | Route | Chiến lược | Lý do |
 |-------|-----------|-------|
@@ -155,7 +155,7 @@ Googlebot / User truy cập: /p/huong-dan-signalr-dotnet8
 
 ```
 ╔═══════════════════════════════════════════════════════════════════╗
-║                     FRONTEND LAYER (Next.js 15)                   ║
+║                     FRONTEND LAYER (Next.js 16)                   ║
 ║                                                                   ║
 ║  ┌─────────────────────────────────────────────────────────────┐  ║
 ║  │                    Next.js App Router                        │  ║
@@ -184,7 +184,7 @@ Googlebot / User truy cập: /p/huong-dan-signalr-dotnet8
 ╚═══════════════════════╦═══════════════════════════════════════════╝
                         ║
 ╔═══════════════════════▼═══════════════════════════════════════════╗
-║                 ASP.NET CORE 8 APPLICATION                        ║
+║                 ASP.NET CORE 10 APPLICATION                       ║
 ║                                                                   ║
 ║  ┌───────────────────────────────────────────────────────────┐    ║
 ║  │                    API GATEWAY LAYER                       │    ║
@@ -228,9 +228,9 @@ Googlebot / User truy cập: /p/huong-dan-signalr-dotnet8
 
 ## 2.5. Mô tả Chi tiết Từng Lớp (Layer Description)
 
-### 2.5.1. Frontend Layer (Next.js 15)
+### 2.5.1. Frontend Layer (Next.js 16)
 
-Next.js 15 với App Router kết nối với backend qua 2 kênh:
+Next.js 16 với App Router kết nối với backend qua 2 kênh:
 - **fetch / Axios** — HTTP client cho REST API calls. Server Components dùng `fetch()` native của Node.js; Client Components dùng Axios với JWT interceptor.
 - **@microsoft/signalr** — Kết nối WebSocket tới SignalR Hubs — **chỉ khởi tạo ở Client Components** (không thể dùng trong Server Components).
 
@@ -250,7 +250,7 @@ Next.js 15 với App Router kết nối với backend qua 2 kênh:
 | `/admin/*` | CSR | Admin Dashboard |
 | `/moderator/*` | CSR | Công cụ Moderator |
 
-### 2.4.2. Backend Layers (Clean Architecture)
+### 2.5.2. Backend Layers (Clean Architecture)
 
 | Lớp | Trách nhiệm | Công nghệ |
 |-----|-------------|-----------|
@@ -260,7 +260,7 @@ Next.js 15 với App Router kết nối với backend qua 2 kênh:
 | **Infrastructure Layer** | Triển khai kết nối DB, cache, email, file storage | EF Core, Redis, Cloudinary, SMTP |
 | **SignalR Hubs** | Real-time events — Chat, Notifications, Presence | ASP.NET Core SignalR |
 
-### 2.4.3. CQRS Pattern với MediatR
+### 2.5.3. CQRS Pattern với MediatR
 
 ```
 Client Request
@@ -338,7 +338,7 @@ await Clients.OthersInGroup(conversationId).SendAsync("UserIsTyping", userId);
 
 ## 2.7. Luồng Xác thực (Auth Flow)
 
-### 2.6.1. JWT Authentication Flow
+### 2.7.1. JWT Authentication Flow
 
 ```
 Client                          API Server                    Database
@@ -362,7 +362,7 @@ Client                          API Server                    Database
   │◄── { new accessToken } ──────────│                            │
 ```
 
-### 2.6.2. OAuth2 Flow (Google / GitHub)
+### 2.7.2. OAuth2 Flow (Google / GitHub)
 
 ```
 Client                    Server                    Provider (Google/GitHub)
@@ -381,7 +381,7 @@ Client                    Server                    Provider (Google/GitHub)
   │◄── Redirect to FE with JWT ──────────│                     │
 ```
 
-### 2.6.3. Token Storage Strategy
+### 2.7.3. Token Storage Strategy
 
 | Token | Lưu tại Client | Lý do |
 |-------|---------------|-------|
@@ -443,7 +443,7 @@ Client                     API Server                   Cloudinary
 
 ---
 
-## 2.9. Kiến trúc Triển khai (Deployment Architecture)
+## 2.10. Kiến trúc Triển khai (Deployment Architecture)
 
 ```
 Internet
@@ -457,9 +457,9 @@ Internet
 ┌──────────────────────────────────────────────────────────────┐
 │                    Nginx Reverse Proxy                        │
 │   - SSL Termination (Let's Encrypt)                          │
-│   - Route: /api/* → ASP.NET Core                            │
-│   - Route: /hubs/* → ASP.NET Core (WebSocket upgrade)        │
-│   - Route: /* → React SPA (static files)                     │
+│   - Route: /api/* → ASP.NET Core :5000                       │
+│   - Route: /hubs/* → ASP.NET Core :5000 (WebSocket upgrade)  │
+│   - Route: /* → Next.js Server :3000                         │
 └──────────┬───────────────────────────────────────────────────┘
            │
     ┌──────▼──────┐
@@ -472,8 +472,8 @@ Internet
     ▼                                    ▼
 ┌────────────────┐              ┌────────────────────┐
 │ forum-flow-api │              │  forum-flow-web     │
-│ (ASP.NET Core) │              │  (Nginx static)     │
-│ Port: 5000     │              │  Port: 80           │
+│ (ASP.NET Core) │              │  (Next.js 16 Node)  │
+│ Port: 5000     │              │  Port: 3000         │
 └───────┬────────┘              └────────────────────┘
         │
    ┌────┴────────────────────┐
@@ -489,8 +489,8 @@ Internet
 
 | Service | Image | Port | Mô tả |
 |---------|-------|------|-------|
-| `forum-flow-api` | Custom (dotnet:8) | 5000 | ASP.NET Core Application |
-| `forum-flow-web` | nginx:alpine | 80 | React SPA static files |
+| `forum-flow-api` | Custom (dotnet:10) | 5000 | ASP.NET Core 10 Application |
+| `forum-flow-web` | Custom (node:22-alpine) | 3000 | Next.js 16 Server (SSR/SSG/ISR) |
 | `postgres` | postgres:16 | 5432 | Primary Database |
 | `redis` | redis:7-alpine | 6379 | Cache + SignalR Backplane |
 | `nginx-proxy` | nginx:latest | 443 | Reverse proxy + SSL |
@@ -499,7 +499,7 @@ Internet
 
 ## 2.11. Cấu trúc Thư mục Dự án (Project Structure)
 
-### Backend (ASP.NET Core 8 — Clean Architecture)
+### Backend (ASP.NET Core 10 — Clean Architecture)
 
 ```
 ForumFlow.Backend/
@@ -582,7 +582,7 @@ ForumFlow.Backend/
     └── ForumFlow.IntegrationTests/
 ```
 
-### Frontend (Next.js 15 — App Router)
+### Frontend (Next.js 16 — App Router)
 
 ```
 forum-flow-web/
@@ -661,20 +661,20 @@ forum-flow-web/
 
 ---
 
-## Tổng kết Tech Stack (Chốt — v1.1)
+## Tổng kết Tech Stack (Chốt — v1.2)
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
 │                    FORUM-FLOW TECH STACK                     │
 ├─────────────────────────────────────────────────────────────┤
-│  Frontend     │ Next.js 15 (App Router) + TypeScript         │
-│               │ React 19 + TanStack Query + Zustand          │
-│               │ SignalR Client + Shadcn/UI + Tailwind CSS     │
+│  Frontend     │ Next.js 16 (App Router) + TypeScript         │
+│               │ React 19 + TanStack Query + Zustand 5        │
+│               │ SignalR Client 10 + Shadcn/UI + Tailwind 4   │
 │               │ Hybrid Rendering: SSR / SSG / ISR / CSR      │
 ├─────────────────────────────────────────────────────────────┤
-│  Backend      │ ASP.NET Core 8 (LTS)                         │
-│               │ SignalR (Real-time) + MediatR (CQRS)         │
-│               │ EF Core 8 + FluentValidation + Hangfire      │
+│  Backend      │ ASP.NET Core 10 (LTS)                        │
+│               │ SignalR (Real-time) + MediatR 14 (CQRS)      │
+│               │ EF Core 10 + FluentValidation 12 + Hangfire  │
 ├─────────────────────────────────────────────────────────────┤
 │  Auth         │ JWT (Access + Refresh) + OAuth2              │
 │               │ ASP.NET Identity + Policy-based RBAC         │
