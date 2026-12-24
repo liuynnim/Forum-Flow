@@ -98,7 +98,7 @@ Guest  ⊂  Member  ⊂  Moderator  ⊂  Administrator
 
 | Mã         | Chức năng                   | Mô tả chi tiết                                                                                                                    |
 | ---------- | --------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| M-FORUM-01 | **Tạo bài viết mới**        | Soạn thảo nội dung bằng Markdown Editor (hỗ trợ preview trực tiếp); upload ảnh/file đính kèm lên Cloud Storage (S3 / Cloudinary). |
+| M-FORUM-01 | **Tạo bài viết mới**        | Soạn thảo nội dung bằng Markdown Editor (hỗ trợ preview trực tiếp); upload ảnh/file đính kèm lên Cloud Storage (S3 / Cloudinary). Hỗ trợ lưu bản nháp (`Draft`) — bài viết chưa xuất bản **chỉ duy nhất tác giả** mới xem được (kể cả Moderator/Admin không có quyền xem). |
 | M-FORUM-02 | **Chỉnh sửa bài viết**      | Chỉ cho phép chỉnh sửa bài viết **do chính mình tạo ra**; lưu lịch sử chỉnh sửa (Edit History).                                   |
 | M-FORUM-03 | **Xóa bài viết**            | Chỉ cho phép xóa bài viết **do chính mình tạo ra**; hỗ trợ Soft Delete.                                                           |
 | M-FORUM-04 | **Upvote / Downvote**       | Bình chọn tích cực / tiêu cực cho bài viết; điểm số ảnh hưởng đến thuật toán sắp xếp Hot.                                         |

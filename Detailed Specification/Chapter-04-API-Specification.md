@@ -553,7 +553,7 @@ PATCH /categories/reorder
 ```http
 GET /posts?categorySlug=lap-trinh&tag=dotnet&sort=hot&page=1&pageSize=20
 ```
-🌐 Public
+🌐 Public — Chỉ trả về bài viết công khai ở trạng thái `PUBLISHED` và `LOCKED` (`deleted_at IS NULL`); bài `DRAFT` và `DELETED` không xuất hiện.
 
 **Query Parameters:**
 
@@ -603,7 +603,12 @@ GET /posts?categorySlug=lap-trinh&tag=dotnet&sort=hot&page=1&pageSize=20
 ```http
 GET /posts/{slug}
 ```
-🌐 Public — Tăng `view_count` mỗi lần gọi (debounce server-side).
+🌐 Public — Tăng `view_count` mỗi lần gọi đối với bài công khai (debounce server-side).
+
+**Quy tắc hiển thị & quyền truy cập theo trạng thái (`status`):**
+- `PUBLISHED` / `LOCKED`: mọi người (kể cả chưa đăng nhập) đều xem được và tăng `view_count`.
+- `DRAFT` (chưa xuất bản): **chỉ duy nhất tác giả** mới xem được (không tăng `view_count`). Mọi người dùng khác (kể cả Moderator/Admin) nhận **`404 Not Found`** với cùng thông báo lỗi (chống dò tìm / Anti-Enumeration).
+- `DELETED` (hoặc `deleted_at IS NOT NULL`): không ai xem được qua endpoint này → **`404 Not Found`**.
 
 **Response `200 OK`:**
 ```json
