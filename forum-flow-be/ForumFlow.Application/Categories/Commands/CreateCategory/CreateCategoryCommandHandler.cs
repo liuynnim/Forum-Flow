@@ -1,50 +1,26 @@
-using FluentValidation;
 using ForumFlow.Application.Categories.Dtos;
+using ForumFlow.Application.Common.Exceptions;
 using ForumFlow.Application.Common.Interfaces;
-using ForumFlow.Application.Common.Models;
 using ForumFlow.Domain.Entities;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 
 namespace ForumFlow.Application.Categories.Commands.CreateCategory;
 
-public class CreateCategoryCommandHandler
-    : IRequestHandler<CreateCategoryCommand, ApiResponse<CategoryDto>>
+public class CreateCategoryCommandHandler : IRequestHandler<CreateCategoryCommand, CategoryDto>
 {
     private readonly IApplicationDbContext _context;
-    private readonly IValidator<CreateCategoryCommand> _validator;
 
-    public CreateCategoryCommandHandler(
-        IApplicationDbContext context,
-        IValidator<CreateCategoryCommand> validator
-    )
+    public CreateCategoryCommandHandler(IApplicationDbContext context)
     {
         _context = context;
-        _validator = validator;
     }
 
-    public async Task<ApiResponse<CategoryDto>> Handle(
+    public async Task<CategoryDto> Handle(
         CreateCategoryCommand request,
         CancellationToken cancellationToken
     )
     {
-        var validationResult = await _validator.ValidateAsync(request, cancellationToken);
-        if (!validationResult.IsValid)
-        {
-            var details = validationResult
-                .Errors.Select(e => new ValidationErrorDetail(
-                    Field: char.ToLowerInvariant(e.PropertyName[0]) + e.PropertyName[1..],
-                    Message: e.ErrorMessage
-                ))
-                .ToList();
-
-            return ApiResponse<CategoryDto>.Fail(
-                code: "VALIDATION_ERROR",
-                message: "Dữ liệu gửi lên không hợp lệ!",
-                details: details
-            );
-        }
-
         string normalizedSlug = request.Slug.Trim().ToLowerInvariant();
         string? normalizedColor = string.IsNullOrWhiteSpace(request.Color)
             ? null
@@ -56,9 +32,9 @@ public class CreateCategoryCommandHandler
         );
         if (slugExists)
         {
-            return ApiResponse<CategoryDto>.Fail(
-                "SLUG_TAKEN",
-                $"Chuyên mục với slug '{normalizedSlug}' đã tồn tại!"
+            throw new ConflictException(
+                $"Chuyên mục với slug '{normalizedSlug}' đã tồn tại!",
+                "SLUG_TAKEN"
             );
         }
         Category category = new()
@@ -83,6 +59,6 @@ public class CreateCategoryCommandHandler
             category.DisplayOrder,
             0
         );
-        return ApiResponse<CategoryDto>.Ok(resultDto);
+        return resultDto;
     }
 }

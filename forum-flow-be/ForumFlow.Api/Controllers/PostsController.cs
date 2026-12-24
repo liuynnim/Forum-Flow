@@ -31,10 +31,8 @@ public class PostsController : ApiControllerBase
     {
         var query = new GetPostsQuery(page, pageSize, categorySlug, sort);
         var result = await _mediator.Send(query, cancellationToken);
-        if (!result.Success)
-            return BadRequest(result);
 
-        return PagedResponse(result.Data!);
+        return PagedResponse(result);
     }
 
     /// <summary>Lấy chi tiết một bài viết theo slug</summary>
@@ -55,7 +53,7 @@ public class PostsController : ApiControllerBase
 
     [Authorize]
     [HttpPost]
-    public async Task<ActionResult<ApiResponse<CreatePostResponse>>> CreatePost(
+    public async Task<ActionResult<ApiResponse<CreatePostDto>>> CreatePost(
         [FromBody] CreatePostRequest request,
         CancellationToken cancellationToken
     )
@@ -75,9 +73,7 @@ public class PostsController : ApiControllerBase
         );
 
         var result = await _mediator.Send(command, cancellationToken);
-        if (!result.Success)
-            return BadRequest(result);
 
-        return CreatedResponse(result.Data!, result.Message);
+        return CreatedResponse(result, "Tạo bài viết thành công!");
     }
 }

@@ -12,7 +12,8 @@ guides/
 out/
 publish/
 
-# Visual Studio / Rider / VS Code / OS
+# Visual Studio / Rider / VS Code / OS / Agents
+.agents/
 .vs/
 .vscode/
 .idea/

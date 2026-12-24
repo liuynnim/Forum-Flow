@@ -1,6 +1,5 @@
-using FluentValidation;
+using ForumFlow.Application.Common.Exceptions;
 using ForumFlow.Application.Common.Interfaces;
-using ForumFlow.Application.Common.Models;
 using ForumFlow.Application.Common.Utils;
 using ForumFlow.Domain.Entities;
 using ForumFlow.Domain.Enums;
@@ -9,52 +8,29 @@ using Microsoft.EntityFrameworkCore;
 
 namespace ForumFlow.Application.Posts.Commands.CreatePost;
 
-public class CreatePostCommandHandler
-    : IRequestHandler<CreatePostCommand, ApiResponse<CreatePostResponse>>
+public class CreatePostCommandHandler : IRequestHandler<CreatePostCommand, CreatePostDto>
 {
     private readonly IApplicationDbContext _context;
-    private readonly IValidator<CreatePostCommand> _validator;
 
-    public CreatePostCommandHandler(
-        IApplicationDbContext context,
-        IValidator<CreatePostCommand> validator
-    )
+    public CreatePostCommandHandler(IApplicationDbContext context)
     {
         _context = context;
-        _validator = validator;
     }
 
-    public async Task<ApiResponse<CreatePostResponse>> Handle(
+    public async Task<CreatePostDto> Handle(
         CreatePostCommand request,
         CancellationToken cancellationToken
     )
     {
-        var validationResult = await _validator.ValidateAsync(request, cancellationToken);
-        if (!validationResult.IsValid)
-        {
-            var details = validationResult
-                .Errors.Select(e => new ValidationErrorDetail(
-                    Field: char.ToLowerInvariant(e.PropertyName[0]) + e.PropertyName[1..],
-                    Message: e.ErrorMessage
-                ))
-                .ToList();
-
-            return ApiResponse<CreatePostResponse>.Fail(
-                code: "VALIDATION_ERROR",
-                message: "Dữ liệu gửi lên không hợp lệ!",
-                details: details
-            );
-        }
-
         bool categoryExists = await _context.Categories.AnyAsync(
             c => c.Id == request.CategoryId && c.IsActive,
             cancellationToken
         );
         if (!categoryExists)
         {
-            return ApiResponse<CreatePostResponse>.Fail(
-                code: "CATEGORY_NOT_FOUND",
-                message: "Chuyên mục không tồn tại hoặc đã ngừng hoạt động!"
+            throw new NotFoundException(
+                "Chuyên mục không tồn tại hoặc đã ngừng hoạt động!",
+                "CATEGORY_NOT_FOUND"
             );
         }
 
@@ -104,7 +80,7 @@ public class CreatePostCommandHandler
         _context.Posts.Add(post);
         await _context.SaveChangesAsync(cancellationToken);
 
-        var response = new CreatePostResponse(
+        var response = new CreatePostDto(
             post.Id,
             post.Title,
             post.Slug,
@@ -113,6 +89,6 @@ public class CreatePostCommandHandler
             post.CreatedAt
         );
 
-        return ApiResponse<CreatePostResponse>.Ok(response, "Tạo bài viết thành công!");
+        return response;
     }
 }

@@ -38,15 +38,7 @@ public class CategoriesController : ApiControllerBase
     )
     {
         var result = await _mediator.Send(request, cancellationToken);
-        if (!result.Success)
-        {
-            if (result.Error?.Code == "SLUG_TAKEN")
-            {
-                return Conflict(result);
-            }
-            return BadRequest(result);
-        }
 
-        return CreatedResponse(result.Data!, "Tạo chuyên mục thành công!");
+        return CreatedResponse(result, "Tạo chuyên mục thành công!");
     }
 }

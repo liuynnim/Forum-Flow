@@ -1,9 +1,8 @@
-using ForumFlow.Application.Common.Models;
 using MediatR;
 
 namespace ForumFlow.Application.Posts.Commands.CreatePost;
 
-public record CreatePostResponse(
+public record CreatePostDto(
     Guid Id,
     string Title,
     string Slug,
@@ -18,4 +17,4 @@ public record CreatePostCommand(
     Guid CategoryId,
     List<string>? Tags,
     Guid AuthorId
-) : IRequest<ApiResponse<CreatePostResponse>>;
+) : IRequest<CreatePostDto>;

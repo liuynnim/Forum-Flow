@@ -9,4 +9,4 @@ public record GetPostsQuery(
     int PageSize = PaginationDefaults.DefaultPageSize,
     string? CategorySlug = null,
     string? Sort = "newest"
-) : IRequest<ApiResponse<PagedResult<PostSummaryDto>>>;
+) : IRequest<PagedResult<PostSummaryDto>>;

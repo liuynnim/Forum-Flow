@@ -17,7 +17,7 @@ public class AuthController : ApiControllerBase
 
     /// <summary>Đăng ký tài khoản mới</summary>
     [HttpPost("register")]
-    public async Task<ActionResult<ApiResponse<AuthResponseDto>>> Register(
+    public async Task<ActionResult<ApiResponse<AuthDto>>> Register(
         [FromBody] RegisterCommand request,
         CancellationToken cancellationToken
     )
@@ -28,7 +28,7 @@ public class AuthController : ApiControllerBase
 
     /// <summary>Đăng nhập — trả về JWT Access Token</summary>
     [HttpPost("login")]
-    public async Task<ActionResult<ApiResponse<AuthResponseDto>>> Login(
+    public async Task<ActionResult<ApiResponse<AuthDto>>> Login(
         [FromBody] LoginCommand request,
         CancellationToken cancellationToken
     )

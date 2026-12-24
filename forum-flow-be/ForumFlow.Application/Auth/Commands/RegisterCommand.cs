@@ -7,9 +7,9 @@ using Microsoft.EntityFrameworkCore;
 namespace ForumFlow.Application.Auth.Commands;
 
 public record RegisterCommand(string Username, string DisplayName, string Email, string Password)
-    : IRequest<AuthResponseDto>;
+    : IRequest<AuthDto>;
 
-public record AuthResponseDto(
+public record AuthDto(
     Guid UserId,
     string Username,
     string DisplayName,
@@ -18,7 +18,7 @@ public record AuthResponseDto(
     string AccessToken
 );
 
-public class RegisterCommandHandler : IRequestHandler<RegisterCommand, AuthResponseDto>
+public class RegisterCommandHandler : IRequestHandler<RegisterCommand, AuthDto>
 {
     private readonly IApplicationDbContext _context;
     private readonly IJwtTokenService _jwtTokenService;
@@ -29,7 +29,7 @@ public class RegisterCommandHandler : IRequestHandler<RegisterCommand, AuthRespo
         _jwtTokenService = jwtTokenService;
     }
 
-    public async Task<AuthResponseDto> Handle(
+    public async Task<AuthDto> Handle(
         RegisterCommand request,
         CancellationToken cancellationToken
     )
@@ -61,7 +61,7 @@ public class RegisterCommandHandler : IRequestHandler<RegisterCommand, AuthRespo
 
         string accessToken = _jwtTokenService.GenerateAccessToken(user);
 
-        AuthResponseDto dto = new AuthResponseDto(
+        AuthDto dto = new AuthDto(
             user.Id,
             user.Username,
             user.DisplayName,

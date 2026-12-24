@@ -1,4 +1,3 @@
-using FluentValidation;
 using ForumFlow.Application.Common.Interfaces;
 using ForumFlow.Application.Common.Models;
 using ForumFlow.Application.Posts.Dtos;
@@ -8,43 +7,26 @@ using Microsoft.EntityFrameworkCore;
 
 namespace ForumFlow.Application.Posts.Queries.GetPosts;
 
-public class GetPostsQueryHandler
-    : IRequestHandler<GetPostsQuery, ApiResponse<PagedResult<PostSummaryDto>>>
+public class GetPostsQueryHandler : IRequestHandler<GetPostsQuery, PagedResult<PostSummaryDto>>
 {
     private readonly IApplicationDbContext _context;
-    private readonly IValidator<GetPostsQuery> _validator;
 
-    public GetPostsQueryHandler(IApplicationDbContext context, IValidator<GetPostsQuery> validator)
+    public GetPostsQueryHandler(IApplicationDbContext context)
     {
         _context = context;
-        _validator = validator;
     }
 
-    public async Task<ApiResponse<PagedResult<PostSummaryDto>>> Handle(
+    public async Task<PagedResult<PostSummaryDto>> Handle(
         GetPostsQuery request,
         CancellationToken cancellationToken
     )
     {
-        var validationResult = await _validator.ValidateAsync(request, cancellationToken);
-        if (!validationResult.IsValid)
-        {
-            var details = validationResult
-                .Errors.Select(e => new ValidationErrorDetail(
-                    Field: char.ToLowerInvariant(e.PropertyName[0]) + e.PropertyName[1..],
-                    Message: e.ErrorMessage
-                ))
-                .ToList();
-
-            return ApiResponse<PagedResult<PostSummaryDto>>.Fail(
-                code: "VALIDATION_ERROR",
-                message: "Tham số truy vấn không hợp lệ!",
-                details: details
-            );
-        }
-
         var query = _context
             .Posts.AsNoTracking()
-            .Where(p => p.DeletedAt == null && (p.Status == PostStatus.Published || p.Status == PostStatus.Locked));
+            .Where(p =>
+                p.DeletedAt == null
+                && (p.Status == PostStatus.Published || p.Status == PostStatus.Locked)
+            );
 
         if (!string.IsNullOrWhiteSpace(request.CategorySlug))
         {
@@ -86,12 +68,6 @@ public class GetPostsQueryHandler
             ))
             .ToListAsync(cancellationToken);
 
-        var response = PagedResult<PostSummaryDto>.Create(
-            posts,
-            request.Page,
-            request.PageSize,
-            total
-        );
-        return ApiResponse<PagedResult<PostSummaryDto>>.Ok(response);
+        return PagedResult<PostSummaryDto>.Create(posts, request.Page, request.PageSize, total);
     }
 }
