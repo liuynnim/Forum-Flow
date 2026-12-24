@@ -57,11 +57,10 @@ public class GetPostBySlugQueryHandler : IRequestHandler<GetPostBySlugQuery, Pos
             ?? throw new NotFoundException("Không tìm thấy bài viết!");
 
         bool isPublicPost = post.Status is PostStatus.Published or PostStatus.Locked;
-        bool canViewUnpublished =
-            request.IsModeratorOrAdmin
-            || (request.CurrentUserId.HasValue && post.Author.Id == request.CurrentUserId.Value);
+        bool isAuthor =
+            request.CurrentUserId.HasValue && post.Author.Id == request.CurrentUserId.Value;
 
-        if (!isPublicPost && !canViewUnpublished)
+        if (!isPublicPost && !isAuthor)
             throw new NotFoundException("Không tìm thấy bài viết!");
 
         if (isPublicPost)

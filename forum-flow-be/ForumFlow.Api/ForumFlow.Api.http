@@ -1,6 +1,86 @@
 @ForumFlow.Api_HostAddress = http://localhost:5041
+@token = REPLACE_WITH_ACCESS_TOKEN
+@categoryId = 00000000-0000-0000-0000-000000000000
+@postSlug = replace-with-post-slug
 
-GET {{ForumFlow.Api_HostAddress}}/weatherforecast/
+### ==========================================
+### 1. AUTH
+### ==========================================
+
+### Đăng ký tài khoản mới
+POST {{ForumFlow.Api_HostAddress}}/api/auth/register
+Content-Type: application/json
 Accept: application/json
 
-###
+{
+  "username": "testuser01",
+  "displayName": "Test User",
+  "email": "testuser01@example.com",
+  "password": "Password123"
+}
+
+### Đăng nhập lấy JWT Access Token
+POST {{ForumFlow.Api_HostAddress}}/api/auth/login
+Content-Type: application/json
+Accept: application/json
+
+{
+  "email": "testuser01@example.com",
+  "password": "Password123"
+}
+
+### ==========================================
+### 2. CATEGORIES
+### ==========================================
+
+### Lấy danh sách chuyên mục
+GET {{ForumFlow.Api_HostAddress}}/api/categories
+Accept: application/json
+
+### Tạo chuyên mục mới (yêu cầu quyền Admin)
+POST {{ForumFlow.Api_HostAddress}}/api/categories
+Authorization: Bearer {{token}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "name": "Lập trình Web",
+  "slug": "lap-trinh-web",
+  "description": "Thảo luận về ASP.NET Core, Next.js và kiến trúc Web",
+  "icon": "code",
+  "color": "#3B82F6",
+  "displayOrder": 1
+}
+
+### ==========================================
+### 3. POSTS
+### ==========================================
+
+### Lấy danh sách bài viết (mặc định: page=1, pageSize=20, sort=newest)
+GET {{ForumFlow.Api_HostAddress}}/api/posts
+Accept: application/json
+
+### Lấy danh sách bài viết (sort=hot, lọc theo categorySlug)
+GET {{ForumFlow.Api_HostAddress}}/api/posts?page=1&pageSize=10&sort=hot&categorySlug=lap-trinh-web
+Accept: application/json
+
+### Kiểm thử validation lỗi phân trang (kỳ vọng 400 VALIDATION_ERROR)
+GET {{ForumFlow.Api_HostAddress}}/api/posts?page=0&pageSize=1000&sort=invalid
+Accept: application/json
+
+### Lấy chi tiết bài viết theo slug
+GET {{ForumFlow.Api_HostAddress}}/api/posts/{{postSlug}}
+Accept: application/json
+
+### Tạo bài viết mới (yêu cầu đăng nhập)
+POST {{ForumFlow.Api_HostAddress}}/api/posts
+Authorization: Bearer {{token}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "title": "Hướng dẫn áp dụng Clean Architecture với MediatR",
+  "content": "Nội dung bài viết mẫu để kiểm thử endpoint tạo bài viết.",
+  "categoryId": "{{categoryId}}",
+  "tags": ["dotnet", "mediatr"]
+}

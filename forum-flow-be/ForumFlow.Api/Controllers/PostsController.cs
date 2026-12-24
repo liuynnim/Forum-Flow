@@ -43,9 +43,8 @@ public class PostsController : ApiControllerBase
     )
     {
         Guid? currentUserId = GetCurrentUserId();
-        bool isModeratorOrAdmin = IsModeratorOrAdmin();
 
-        var query = new GetPostBySlugQuery(slug, currentUserId, isModeratorOrAdmin);
+        var query = new GetPostBySlugQuery(slug, currentUserId);
         var post = await _mediator.Send(query, cancellationToken);
 
         return OkResponse(post);
